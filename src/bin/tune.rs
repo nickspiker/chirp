@@ -713,9 +713,8 @@ impl FluorApp for TuneApp {
         Some(PixelRect::new(0, 0, w, h))
     }
 
-    fn hit_test_map(&self) -> Option<(&[HitId], usize, usize)> {
-        let (w, h) = self.chrome.dims();
-        Some((self.chrome.hit_test_map(), w, h))
+    fn hit_test_map(&mut self) -> Option<(&mut [HitId], usize, usize)> {
+        Some(self.chrome.hit_map_mut())
     }
 
     fn overlay_deltas(&mut self) -> Vec<u32> {
@@ -740,6 +739,9 @@ impl FluorApp for TuneApp {
             .rasterize_perimeter(target, buf_w, buf_h, ctx.clip_mask);
         self.chrome
             .rasterize_chrome(ctx.damage, ctx.text, ctx.clip_mask);
+
+        // Front to back: the window controls and title go in first (pixels and hits), everything after goes UNDER them.
+        self.chrome.flatten_chrome_into(target, buf_w, buf_h, None);
 
         self.draw_waveform(target, buf_w, ctx.damage);
 
@@ -851,8 +853,8 @@ impl FluorApp for TuneApp {
             );
         }
 
-        // Composite the chrome group (bg fill, titlebar, window controls) UNDER everything painted above.
-        self.chrome.flatten_into(target, buf_w, buf_h, None);
+        // The bg fill goes LAST, under everything painted above.
+        self.chrome.flatten_bg_into(target, buf_w, buf_h, None);
     }
 
     fn cursor_for(&self, x: Coord, y: Coord, ctx: &Context) -> CursorIcon {
