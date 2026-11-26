@@ -605,16 +605,9 @@ impl FluorApp for TuneApp {
                     }
                     return EventResponse::Handled;
                 }
-                let new_hit = self.chrome.hit_at(x, y);
-                let mut changed = self.chrome.set_hover(new_hit);
-                for btn in [&mut self.play_button, &mut self.random_button, &mut self.ranges_button, &mut self.ring_button] {
-                    let want = new_hit == btn.hit_id();
-                    if btn.is_hovered() != want {
-                        btn.set_hovered(want);
-                        changed = true;
-                    }
-                }
-                if changed {
+                let hit = self.chrome.hit_at(x, y);
+                if self.chrome.set_hover(hit) {
+                    widget::apply_hover(self as &mut dyn Container, hit);
                     ctx.window.request_redraw();
                 }
                 EventResponse::Pass
@@ -622,6 +615,7 @@ impl FluorApp for TuneApp {
 
             Event::CursorLeft => {
                 if self.chrome.set_hover(HIT_NONE) {
+                    widget::apply_hover(self as &mut dyn Container, HIT_NONE);
                     ctx.window.request_redraw();
                 }
                 EventResponse::Pass
